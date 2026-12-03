@@ -27,7 +27,9 @@ async function sha256Hex(bytes, sha256) {
 }
 
 function safePath(path) {
-  return typeof path === 'string' && path && !path.startsWith('/') && !path.includes('\\') && !path.split('/').some(part => !part || part === '.' || part === '..');
+  return typeof path === 'string' && !!path && !path.startsWith('/') &&
+    !/[\\:%?#\u0000-\u001f\u007f]/.test(path) &&
+    !path.split('/').some(part => !part || part === '.' || part === '..');
 }
 
 function topNodes(text) {
@@ -101,7 +103,8 @@ export class CompressedCatalog {
 
   async _verify(desc, compressed) {
     if (!desc || !safePath(desc.path)) throw new CatalogError('invalid descriptor path');
-    if (desc.uncompressed_bytes > this.maxObjectBytes) throw new CatalogError('declared payload exceeds size limit');
+    if (!Number.isSafeInteger(desc.uncompressed_bytes) || desc.uncompressed_bytes < 0 || desc.uncompressed_bytes > this.maxObjectBytes) throw new CatalogError('declared payload exceeds size limit');
+    if (!Number.isSafeInteger(desc.compressed_bytes) || desc.compressed_bytes < 0 || desc.compressed_bytes > this.maxObjectBytes) throw new CatalogError('invalid compressed size');
     if (compressed.byteLength !== desc.compressed_bytes) throw new CatalogError('compressed size mismatch: ' + desc.path);
     if (await sha256Hex(compressed, this.sha256) !== desc.compressed_sha256) throw new CatalogError('compressed hash mismatch: ' + desc.path);
     let raw;
@@ -264,7 +267,7 @@ export class CompressedCatalog {
     const symbol = await this.symbol(symbolId);
     const footprint = await this.footprint(footprintId);
     const pins = new Set(symbol.object.geometry.pin_numbers.filter(Boolean));
-    const pads = new Set(footprint.geometry.pads.filter(pad => pad.number && pad.layers.some(layer => layer === '*.Cu' || layer.endsWith('.Cu'))).map(pad => pad.number));
+    const pads = new Set(footprint.geometry.pads.filter(pad => pad.number && pad.type !== 'np_thru_hole' && pad.layers.some(layer => layer === '*.Cu' || layer.endsWith('.Cu'))).map(pad => pad.number));
     return {...symbol, footprint, parity: {missing: [...pins].filter(pin => !pads.has(pin)).sort(), extra: [...pads].filter(pad => !pins.has(pad)).sort()}};
   }
 

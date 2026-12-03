@@ -31,30 +31,52 @@ the library and locator for every component. Fetch only the locator for the
 component you need, verify both hashes, decompress the Brotli stream and parse the
 JSON object array.
 
-Node.js example:
+### Remote client (Node.js 22+)
+
+Download the small JavaScript client files from `assets/` (or use the offline release). No npm runtime dependencies. The remote interface uses HTTP, built-in Brotli and SHA-256. The local and remote interfaces have the same methods.
 
 ```js
-import {openCompressedCatalogNode} from './assets/compressed-catalog-node.js';
+import {openRemoteCatalog, openCatalog} from './assets/compressed-catalog-node.js';
 
-const catalog = await openCompressedCatalogNode('catalog/v1/kicad-10.0.8');
+const catalog = await openRemoteCatalog();
+// Alternatively: await openCatalog('catalog/v1/kicad-10.0.8')
+const hits = await catalog.search('STM32F103', {kind: 'symbol', limit: 5});
 const symbol = await catalog.symbol('Device:R');
 const footprint = await catalog.footprint('Resistor_SMD:R_0603_1608Metric');
-console.log(symbol.object.metadata, footprint.geometry.pads);
+console.log(hits, symbol.object.geometry, footprint.geometry.pads);
+console.log((await catalog.pair(symbol.object.id, footprint.id)).parity);
 ```
 
-Python example:
+For browser modules, import `openRemoteCatalog` from `assets/remote-catalog.js` instead. The browser decoder uses native Brotli when supported, otherwise the bundled WASM decoder. The client supports a site root, its `catalog/latest.json`, or a version-pinned `manifest.json` URL. Pass `expectedPackageId` and/or `expectedCatalogId` to pin identities.
+
+Search downloads metadata only; exact component lookup does not require the search index. It fetches the appropriate category index, the containing library or shard, and any inherited symbol bases. `symbol()` returns the original object, exact native base chain, and resolved native definition. `footprint()` returns the original object. `pair()` reports numbered copper-pad parity, not electrical or mechanical qualification.
+
+### Python and CLI
+
+Download [kicad_catalog.py](https://sovichea.github.io/kicad-scene-library/clients/kicad_catalog.py). Python 3.10+ with Brotli is required.
+
+```sh
+python -m pip install Brotli
+python kicad_catalog.py search STM32F103 --kind symbol --limit 5
+python kicad_catalog.py symbol Device:R
+python kicad_catalog.py footprint Resistor_SMD:R_0603_1608Metric --format json
+python kicad_catalog.py pair Device:R Resistor_SMD:R_0603_1608Metric
+python kicad_catalog.py symbol 74xx:7400 --format native > 7400.kicad_sym
+```
 
 ```python
-import brotli, hashlib, json
-from pathlib import Path
+from kicad_catalog import Catalog
 
-root = Path("catalog/v1/kicad-10.0.8")
-manifest = json.loads((root / "manifest.json").read_text())
-index = json.loads(brotli.decompress((root / manifest["indexes"]["symbols"]["path"]).read_bytes()))
-locator = next(lib["objects"]["Device:R"] for lib in index["libraries"] if "Device:R" in lib["objects"])
-record = json.loads(brotli.decompress((root / locator).read_bytes()))
-symbol = next(item for item in record["objects"] if item["id"] == "Device:R")
+catalog = Catalog.open()
+hits = catalog.search("STM32F103", kind="symbol", limit=5)
+symbol = catalog.symbol("Device:R")
+footprint = catalog.footprint("Resistor_SMD:R_0603_1608Metric")
+print(symbol["object"]["geometry"], footprint["geometry"]["pads"])
 ```
+
+The Python symbol method returns the original object and exact base chain; its native export wraps the complete chain into a KiCad symbol library. It does not expose the JS flattened-definition field. Python search uses a comparable lexical ranking, not guaranteed identical ordering. CLI output defaults to compact JSON metadata for component lookups; request `--format json` for full records or `--format native` for original KiCad files. Search results are bounded (maximum 200). The optional `--source` global argument selects a remote manifest or local compressed package directory. Use `--expected-package-id` and `--expected-catalog-id` before the command to pin the data.
+
+The clients verify manifest identity, compressed and uncompressed SHA-256 and size, and native definition hashes. They cache selected libraries in memory and do not decompress the entire catalog. HTTPS provides transport authentication; catalog hashes detect corruption, not independent publisher signatures.
 
 ## Offline
 

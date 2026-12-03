@@ -21,12 +21,18 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Browser regression tests
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Browser and remote client regression tests
         run: |
           npm install --no-save --no-package-lock @playwright/test@1.51.1
           npx playwright install --with-deps chromium
           python3 -m http.server 8000 > /tmp/catalog-http.log 2>&1 &
           for i in {1..30}; do curl -fsS http://127.0.0.1:8000/ >/dev/null && break; sleep 1; done
+          node --test tests/remote-catalog.test.mjs
+          python -m pip install -r clients/requirements.txt
+          python tests/test_remote_catalog.py
           npx playwright test tests/browser.spec.mjs --workers=1 --reporter=line
       - name: Upload browser previews
         if: always()
@@ -38,7 +44,7 @@ jobs:
       - name: Stage static files
         run: |
           mkdir _site
-          cp -r index.html assets catalog LICENSE README.md ATTRIBUTION.md KICAD-LIBRARIES-LICENSE.md THIRD-PARTY-NOTICES.md .nojekyll _site/
+          cp -r index.html assets clients catalog LICENSE README.md ATTRIBUTION.md KICAD-LIBRARIES-LICENSE.md THIRD-PARTY-NOTICES.md .nojekyll _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -1,7 +1,6 @@
-import {openCompressedCatalog, createHttpSource} from './compressed-catalog.js';
+import {openRemoteCatalog} from './remote-catalog.js';
 import {createSearch} from './catalog-search.js';
 import {renderLibraryObject} from './renderer.js';
-import {createBrowserBrotli} from './decoder.js';
 
 const $ = selector => document.querySelector(selector);
 const state = {kind: 'symbol', query: '', library: '', minPins: 0, footprint: '', page: 0, pageSize: 50, catalog: null, search: null, current: null, timer: null, request: 0, libraries: new Map(), visible: [], selected: null};
@@ -221,13 +220,7 @@ function bindUI() {
 }
 async function main() {
   try {
-    const latestUrl=new URL('catalog/latest.json',location.href);
-    const response=await fetch(latestUrl,{cache:'no-cache'});
-    if(!response.ok)throw new Error('Catalog entry point is unavailable');
-    const latest=await response.json();
-    const manifestUrl=new URL(latest.catalog,latestUrl);
-    const catalog=await openCompressedCatalog(createHttpSource(new URL('./',manifestUrl)),{decompress:await createBrowserBrotli(),libraryCacheSize:4});
-    if(catalog.manifest.catalog_id!==latest.catalog_id || catalog.manifest.package_id!==latest.package_id)throw new Error('Catalog version does not match the published manifest');
+    const catalog=await openRemoteCatalog(new URL('./',location.href),{libraryCacheSize:4});
     const payload=await catalog.searchIndex();
     state.catalog=catalog;state.search=createSearch(payload);
     const counts=catalog.manifest.counts;
