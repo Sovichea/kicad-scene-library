@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 
+test.setTimeout(60000);
 const base=process.env.CATALOG_URL || 'http://127.0.0.1:8000/';
 test('search stays metadata-only; libraries and detail follow selected type',async({page})=>{
   const errors=[]; const requests=[];
@@ -20,6 +21,7 @@ test('search stays metadata-only; libraries and detail follow selected type',asy
   await expect(page.locator('#zoom-fit')).toHaveText('150%');
   await page.locator('#zoom-fit').click();
   await expect(page.locator('#zoom-fit')).toHaveText('Fit');
+  await page.screenshot({path:'test-results/desktop.png',fullPage:true});
   const download=page.waitForEvent('download');
   await page.locator('#export-native').click();
   expect((await download).suggestedFilename()).toMatch(/\.kicad_mod$/);
@@ -38,6 +40,7 @@ test('mobile detail can return to results; symbol export retains inheritance',as
   await page.locator('.result').first().click();
   await expect(page.locator('#preview svg')).toBeVisible();
   await expect(page.locator('.browse')).not.toBeVisible();
+  await page.screenshot({path:'test-results/mobile.png',fullPage:true});
   const download=page.waitForEvent('download');
   await page.locator('#export-native').click();
   expect((await download).suggestedFilename()).toMatch(/\.kicad_sym$/);

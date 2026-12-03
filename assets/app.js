@@ -117,7 +117,7 @@ function formatPin(p) {
   return `<tr><td class="mono">${escapeHtml(p.number)}</td><td>${escapeHtml(p.name)}${alt.length ? '<details class="small muted"><summary>'+alt.length+' alternate functions</summary>'+escapeHtml(alt.join(', '))+'</details>' : ''}</td><td>${escapeHtml(p.electrical_type)}</td><td class="mono">${escapeHtml((p.at || []).join(', '))}</td><td>${escapeHtml(p.style)}</td></tr>`;
 }
 function formatPad(p) {
-  return `<tr><td class="mono">${escapeHtml(p.number || '(mechanical)')}</td><td>${escapeHtml(p.type)}</td><td>${escapeHtml(p.shape)}</td><td class="mono">${escapeHtml((p.at || []).join(', '))}</td><td class="mono">${escapeHtml((p.size_mm || []).join(' × '))}</td><td>${escapeHtml((p.layers || []).join(', '))}</td><td class="mono">${escapeHtml((p.drill || []).join(' '))}</td></tr>`;
+  return `<tr><td class="mono">${escapeHtml(p.number || '(mechanical)')}</td><td>${escapeHtml(p.type)}</td><td>${escapeHtml(p.shape)}</td><td class="mono">${escapeHtml((p.at || []).join(', '))}</td><td class="mono">${escapeHtml((p.size_mm || []).join(' × '))}</td><td>${escapeHtml((p.layers || []).join(', '))}</td><td class="mono">${escapeHtml(Array.isArray(p.drill)?p.drill.join(' '):p.drill || '')}</td></tr>`;
 }
 function matchingPins(object, unit, style) {
   return (object.geometry.groups || []).filter(g=>(g.unit===0 || g.unit===unit) && (g.style===0 || g.style===style)).flatMap(g=>g.pins || []);
@@ -206,7 +206,7 @@ async function showObject(kind,id) {
   }
 }
 function resetPage() { state.page=0; clearTimeout(state.timer); renderResults(); }
-function queryInput() { state.query=$('#search').value; state.page=0; clearTimeout(state.timer); state.timer=setTimeout(renderResults,100); }
+function queryInput() { if (matchMedia('(max-width: 900px)').matches) document.body.classList.remove('show-detail'); state.query=$('#search').value; state.page=0; clearTimeout(state.timer); state.timer=setTimeout(renderResults,100); }
 function bindUI() {
   $('#search').addEventListener('input',queryInput);
   $('#search').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(state.timer);renderResults();if(state.visible[0])showObject(state.visible[0].kind,state.visible[0].id);}});
