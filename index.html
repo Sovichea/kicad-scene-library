@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KiCad Component Catalog</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>KiCad Component Catalog</h1>
+      <span id="catalog-version" class="muted">Loading catalog...</span>
+    </div>
+    <div class="searchbar">
+      <input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="Search 38,379 symbols and footprints">
+      <span id="status" role="status">Loading search index...</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="filters">
+      <div class="tabs" role="tablist" aria-label="Component type">
+        <button class="tab active" data-kind="symbol" role="tab" aria-selected="true">Symbols</button>
+        <button class="tab" data-kind="footprint" role="tab" aria-selected="false">Footprints</button>
+      </div>
+      <label>KiCad library
+        <select id="library"><option value="">All libraries</option></select>
+      </label>
+      <label>Minimum pins / pads
+        <input id="min-pins" type="number" min="0" step="1" placeholder="0">
+      </label>
+      <label>Footprint contains
+        <input id="footprint" type="search" autocomplete="off" placeholder="e.g. DIP-28">
+      </label>
+      <label>Result limit
+        <select id="limit">
+          <option>25</option>
+          <option selected>50</option>
+          <option>100</option>
+          <option>200</option>
+        </select>
+      </label>
+      <p class="muted small">Search loads only the compressed discovery index. Component geometry is downloaded and decompressed when you select a result.</p>
+    </aside>
+
+    <section id="results" class="results" aria-label="Search results">
+      <p class="empty">Type a part number, library or keyword.</p>
+    </section>
+
+    <section id="detail" class="detail" aria-live="polite">
+      <p class="empty">Select a component to inspect its pins or pads and render an SVG preview.</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Static catalog, no backend. Brotli-compressed KiCad libraries.</span>
+    <span id="footer-id" class="muted"></span>
+  </footer>
+
+  <script type="module" src="assets/app.js"></script>
+</body>
+</html>

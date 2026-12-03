@@ -1,0 +1,13 @@
+{
+ "schema": "kicad-scene-library-latest/1",
+ "catalog": "v1/kicad-10.0.8/manifest.json",
+ "catalog_id": "f057384abc6dd7526a3b84edc27645fd60c4169f3021938c3ffa9619831f4208",
+ "package_id": "2775124082b4807012d6111788fac5283e4b1179f059afcdbffa5057322c3810",
+ "source_version": "kicad-10.0.8-installed",
+ "counts": {
+  "footprint_libraries": 155,
+  "footprints": 15468,
+  "symbol_libraries": 223,
+  "symbols": 22911
+ }
+}
