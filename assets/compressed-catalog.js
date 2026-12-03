@@ -253,7 +253,11 @@ export class CompressedCatalog {
       if (!suffix) throw new CatalogError('invalid unit name');
       return rename(node, name + suffix[0]);
     });
-    return {object, definition: `(symbol ${JSON.stringify(object.id)} ${[...attributes.values()].flat().concat([...properties.values()], body).join('\n')})`};
+    return {
+      object,
+      definition: `(symbol ${JSON.stringify(object.id)} ${[...attributes.values()].flat().concat([...properties.values()], body).join('\n')})`,
+      chain: chain.map(entry => ({id: entry.id, text: entry.native.text})),
+    };
   }
 
   async pair(symbolId, footprintId) {

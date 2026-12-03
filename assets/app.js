@@ -38,11 +38,12 @@ function downloadText(name, text) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-function nativeFile(object) {
+function nativeFile(object, symbolTexts = []) {
   const base = object.id.replace(/[^A-Za-z0-9_.+-]+/g, '_');
   if (object.kind === 'footprint') return {name: base + '.kicad_mod', text: object.native.text};
   const header = (object.native.header || []).join(' ');
-  return {name: base + '.kicad_sym', text: `(kicad_symbol_lib ${header}\n${object.native.text}\n)\n`};
+  const definitions = symbolTexts.length ? symbolTexts : [object.native.text];
+  return {name: base + '.kicad_sym', text: `(kicad_symbol_lib ${header}\n${definitions.join('\n')}\n)\n`};
 }
 
 function resultHtml(result) {
@@ -150,7 +151,15 @@ function renderPreview(object, unit, style, warningsNode) {
 async function showObject(kind, id) {
   setStatus('Fetching and decompressing only the requested ' + (kind === 'footprint' ? 'footprint' : 'symbol') + ' library shard...');
   try {
-    const object = kind === 'footprint' ? await state.catalog.footprint(id) : (await state.catalog.symbol(id)).object;
+    let object, symbolTexts = [];
+    if (kind === 'footprint') {
+      object = await state.catalog.footprint(id);
+      symbolTexts = [object.native.text];
+    } else {
+      const resolved = await state.catalog.symbol(id);
+      object = resolved.object;
+      symbolTexts = resolved.chain.map(entry => entry.text);
+    }
     state.current = {kind, id, object};
     const result = state.search.search(id, {kind, limit: 1})[0] || {kind, id, library: object.library, pin_count: object.metadata?.pin_count || 0};
     $('#detail').innerHTML = detailShell(object, result);
@@ -162,7 +171,7 @@ async function showObject(kind, id) {
     if (unitSelect) unitSelect.addEventListener('change', () => { unit = Number(unitSelect.value); renderPreview(object, unit, style, warnings); });
     if (styleSelect) styleSelect.addEventListener('change', () => { style = Number(styleSelect.value); renderPreview(object, unit, style, warnings); });
     $('#copy-id').addEventListener('click', async () => { await copyText(object.id); setStatus('Copied ' + object.id); });
-    $('#export-native').addEventListener('click', () => { const file = nativeFile(object); downloadText(file.name, file.text); });
+    $('#export-native').addEventListener('click', () => { const file = nativeFile(object, symbolTexts); downloadText(file.name, file.text); });
     const open = $('#open-footprint');
     if (open) open.addEventListener('click', () => showObject('footprint', object.metadata.footprint));
     setStatus('Loaded ' + object.id + ' from its compressed library file');
