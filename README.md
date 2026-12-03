@@ -70,3 +70,19 @@ The Brotli WASM decoder is Apache-2.0 OR MIT; see `THIRD-PARTY-NOTICES.md`.
 
 Do not publish private or locally modified component libraries in this
 repository.
+
+## Browser maintenance
+
+The public browser supports library-specific filters, all-component search, shareable component URLs, native and SVG downloads, per-unit pin tables, preview zoom, and a dedicated mobile detail view. The component catalog and package schema are unchanged.
+
+Run the browser regression tests with Node 22, Python 3 and Chromium:
+
+```sh
+npm install --no-save --no-package-lock @playwright/test@1.51.1
+npx playwright install chromium
+python3 -m http.server 8000
+# in another terminal
+npx playwright test tests/browser.spec.mjs --workers=1
+```
+
+The Pages workflow runs these tests before publishing. Browser assets are maintained here; changes must also be synchronized to the upstream catalog-browser build before replacing this deployment with a freshly generated site.

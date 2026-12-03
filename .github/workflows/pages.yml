@@ -18,6 +18,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Browser regression tests
+        run: |
+          npm install --no-save --no-package-lock @playwright/test@1.51.1
+          npx playwright install --with-deps chromium
+          python3 -m http.server 8000 > /tmp/catalog-http.log 2>&1 &
+          npx playwright test tests/browser.spec.mjs --workers=1 --reporter=line
       - name: Stage static files
         run: |
           mkdir _site
