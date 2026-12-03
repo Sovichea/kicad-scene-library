@@ -177,6 +177,8 @@ export class CompressedCatalog {
 
   async _object(kind, id) {
     if (typeof id !== 'string' || !id.includes(':')) throw new CatalogError('invalid canonical component id');
+    kind = kind === 'symbol' ? 'symbols' : kind === 'footprint' ? 'footprints' : kind;
+    if (!['symbols', 'footprints'].includes(kind)) throw new CatalogError('invalid component kind');
     const loaded = await this._index(kind);
     const locator = loaded.locations.get(id);
     if (!locator) throw new CatalogError('component not found: ' + id);
